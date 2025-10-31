@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "mcp-gsuite-enhanced": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/home/rxhackk/Repositories/mcp-gsuite-enhanced",
+        "run",
+        "mcp-gsuite-enhanced"
+      ],
+      "env": {}
+    }
+  }
+}
