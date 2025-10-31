@@ -34,7 +34,7 @@ The credential format has changed, so you need to authenticate again:
 
 ```bash
 # For each account in your .accounts.json
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 ```
 
 **Note:** Your old credential files (`.oauth2.{email}.json`) are incompatible with the new format and will be recreated.
@@ -70,8 +70,8 @@ Test a few tools:
 Re-authenticate each account individually:
 
 ```bash
-python auth_setup.py work@company.com
-python auth_setup.py personal@gmail.com
+python scripts/auth_setup.py work@company.com
+python scripts/auth_setup.py personal@gmail.com
 ```
 
 ---
@@ -165,7 +165,7 @@ pip install -e .
 
 **Solution:** Re-authenticate:
 ```bash
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 ```
 
 ### "Failed to refresh credentials"
@@ -178,7 +178,7 @@ python auth_setup.py your-email@gmail.com
 rm .oauth2.your-email@gmail.com.json
 
 # Re-authenticate
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 ```
 
 ### Port 4100 already in use
@@ -224,7 +224,7 @@ If you encounter any problems during migration:
 1. Check the error messages carefully
 2. Ensure you have the latest code: `git pull origin main`
 3. Verify your `.gauth.json` file is valid
-4. Try re-authenticating: `python auth_setup.py <email>`
+4. Try re-authenticating: `python scripts/auth_setup.py <email>`
 5. Open an issue on GitHub with error details
 
 ---

@@ -64,13 +64,13 @@ Create **`.accounts.json`**:
 
 ### Step 4: Quick Configuration Check
 ```bash
-python cursor_setup.py
+python scripts/cursor_setup.py
 ```
 This shows authentication status and generates Cursor configuration.
 
 ### Step 5: Authenticate
 ```bash
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 ```
 Opens browser for OAuth flow - grant permissions and you're done!
 
@@ -234,7 +234,7 @@ For advanced users or development purposes:
 For Cursor IDE users, use the setup helper script:
 
 ```bash
-python cursor_setup.py
+python scripts/cursor_setup.py
 ```
 
 This will generate the correct MCP configuration and provide step-by-step instructions for adding it to your Cursor settings.
@@ -311,8 +311,8 @@ Create a `.accounts.json` file in your project directory to specify which Google
 Once you have both `.gauth.json` and `.accounts.json` files, run the authentication setup for each account:
 
 ```bash
-python auth_setup.py your-work@company.com
-python auth_setup.py your-personal@gmail.com
+python scripts/auth_setup.py your-work@company.com
+python scripts/auth_setup.py your-personal@gmail.com
 ```
 
 This script will automatically handle the OAuth flow and store your credentials securely in `.oauth2.{email}.json` files.
@@ -409,7 +409,26 @@ Results in a calendar event with:
 
 ## Development
 
-To set up for development:
+### Project Structure
+
+```
+mcp-gsuite-enhanced/
+├── docs/                    # All documentation
+│   ├── *.md                # User documentation
+│   └── development/        # Developer documentation
+├── scripts/                 # Standalone Python scripts
+│   ├── auth_setup.py       # OAuth authentication setup
+│   └── cursor_setup.py     # IDE configuration helper
+├── src/mcp_gsuite/         # Main package source code
+│   ├── server.py           # MCP server
+│   ├── gauth.py            # Authentication
+│   ├── gmail.py            # Gmail service
+│   ├── calendar.py         # Calendar service
+│   └── tools_*.py          # Tool handlers
+└── README.md               # This file
+```
+
+### Setup for Development
 
 ```bash
 git clone https://github.com/ajramos/mcp-gsuite-enhanced
@@ -491,7 +510,7 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 If you encounter any issues with the enhanced features:
 
 1. **Check the logs** using the debugging instructions above
-2. **Verify authentication** by running `python auth_setup.py <your-email>`
+2. **Verify authentication** by running `python scripts/auth_setup.py <your-email>`
 3. **Open an issue** with:
    - Your operating system
    - Python version

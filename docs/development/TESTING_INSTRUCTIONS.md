@@ -53,7 +53,7 @@ ACCOUNTS
 
 ```bash
 # Run auth setup with your email
-uv run python auth_setup.py your-email@gmail.com
+uv run python scripts/auth_setup.py your-email@gmail.com
 ```
 
 **Expected behavior:**
@@ -155,7 +155,7 @@ If you have multiple accounts configured:
 
 ```bash
 # Authenticate second account
-uv run python auth_setup.py second-email@gmail.com
+uv run python scripts/auth_setup.py second-email@gmail.com
 
 # Test both in MCP Inspector
 # Use different __user_id__ values for each
@@ -234,7 +234,7 @@ We'll debug and fix together!
 uv sync
 
 # Authenticate account
-uv run python auth_setup.py your@email.com
+uv run python scripts/auth_setup.py your@email.com
 
 # Check credential format
 cat .oauth2.your@email.com.json | jq .

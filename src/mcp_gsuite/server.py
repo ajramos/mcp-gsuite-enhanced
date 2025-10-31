@@ -682,7 +682,7 @@ async def main():
             # Get credentials (automatically refreshes if expired)
             credentials = gauth.get_stored_credentials(user_id=user_id)
             if not credentials:
-                raise RuntimeError(f"No credentials found for {user_id}. Please run: python auth_setup.py {user_id}")
+                raise RuntimeError(f"No credentials found for {user_id}. Please run: python scripts/auth_setup.py {user_id}")
 
             # Handle different tools using registry
             from .tools_calendar import (

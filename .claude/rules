@@ -1,0 +1,225 @@
+# Claude Rules for mcp-gsuite-enhanced
+
+## Project Organization Rules
+
+### Documentation
+- **All markdown files MUST be created in `/docs` directory**
+  - User documentation → `/docs/`
+  - Developer documentation → `/docs/development/`
+  - Migration guides → `/docs/`
+  - Never create .md files in project root (except README.md, CHANGELOG.md, LICENSE)
+
+### Python Scripts
+- **Runnable Python scripts MUST go in `/scripts` directory**
+  - Setup/utility scripts → `/scripts/`
+  - Testing scripts → `/scripts/`
+  - Examples: `scripts/auth_setup.py`, `scripts/cursor_setup.py`
+
+- **Package source code stays in `/src/mcp_gsuite/`**
+  - Core modules → `/src/mcp_gsuite/`
+  - This is NOT for standalone scripts
+
+### Directory Structure
+```
+mcp-gsuite-enhanced/
+├── docs/                      # All documentation
+│   ├── *.md                  # User docs
+│   └── development/          # Dev docs
+├── scripts/                   # Standalone Python scripts
+│   ├── auth_setup.py
+│   └── cursor_setup.py
+├── src/mcp_gsuite/           # Package source (not for scripts)
+│   ├── server.py
+│   ├── gauth.py
+│   └── ...
+├── README.md                  # Keep in root
+├── CHANGELOG.md              # Keep in root
+└── pyproject.toml            # Project config
+```
+
+## File Creation Guidelines
+
+### When Creating Documentation
+1. Determine if it's user-facing or developer-facing
+2. Place in `/docs/` or `/docs/development/` accordingly
+3. Add entry to `/docs/README.md` navigation
+4. Update main README.md if needed
+
+### When Creating Python Scripts
+1. If it's a standalone tool/utility → `/scripts/`
+2. If it's part of the package → `/src/mcp_gsuite/`
+3. Make scripts executable: `chmod +x scripts/script_name.py`
+4. Add proper shebang: `#!/usr/bin/env python3`
+
+### When Creating Tests
+- Test files → `/tests/` (to be created)
+- Test data → `/tests/fixtures/`
+
+## Commit Message Conventions
+
+Use conventional commits format:
+- `feat(scope):` - New features
+- `fix(scope):` - Bug fixes
+- `docs:` - Documentation only
+- `refactor:` - Code refactoring
+- `test:` - Adding tests
+- `chore:` - Maintenance tasks
+
+Examples:
+```
+feat(auth): add multi-account support
+fix(gmail): handle missing email body
+docs: update installation guide
+refactor: organize scripts into scripts/ directory
+```
+
+## Code Quality Standards
+
+### For Python Code
+- Use type hints for function signatures
+- Add docstrings for public functions
+- Prefer specific exceptions over broad `except Exception`
+- Validate user inputs before API calls
+- Use `uv run python script.py` for testing
+
+### For Documentation
+- Keep docs concise and practical
+- Include code examples where helpful
+- Link between related docs
+- Update navigation when adding new docs
+
+## Security Rules
+
+### Never Commit
+- `.gauth.json` - OAuth client secrets
+- `.accounts.json` - Account configurations
+- `.oauth2.*.json` - User tokens
+- Any file with credentials or API keys
+
+### Always Check Before Commit
+```bash
+git status
+# Verify no credential files staged
+git diff --staged
+# Review changes
+```
+
+## Import Path Rules
+
+### For Standalone Scripts (in /scripts)
+```python
+#!/usr/bin/env python3
+import sys
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+from mcp_gsuite import gauth
+```
+
+### For Package Code (in /src)
+```python
+from . import gauth
+from .gmail import GmailService
+```
+
+## Breaking Change Protocol
+
+When making breaking changes:
+1. Bump minor version (2.0.0 → 2.1.0)
+2. Create migration guide in `/docs/`
+3. Update CHANGELOG.md
+4. Add deprecation warnings if possible
+5. Test authentication flow
+
+## Documentation Requirements
+
+### Every Major Feature Needs
+- Entry in main README.md
+- Example usage in docs
+- Testing instructions if applicable
+- Migration guide if breaking change
+
+### Every New Script Needs
+- Docstring explaining purpose
+- Usage examples in comments or docs
+- Error handling for common issues
+- Entry in docs/README.md
+
+## Testing Before Merge
+
+Always test:
+1. MCP server starts: `uv run mcp-gsuite-enhanced`
+2. Scripts run: `uv run python scripts/script_name.py`
+3. Authentication works: `uv run python scripts/auth_setup.py`
+4. No credential files in staging: `git status`
+
+## Repository Hygiene
+
+### Keep Root Clean
+Only these files allowed in root:
+- Essential configs: `pyproject.toml`, `Dockerfile`, `.gitignore`
+- User documentation: `README.md`, `CHANGELOG.md`, `LICENSE`
+- Release notes: `RELEASE_NOTES_*.md`
+- Package manager files: `uv.lock`, `smithery.yaml`
+
+### Everything Else Goes In Folders
+- Documentation → `/docs/`
+- Scripts → `/scripts/`
+- Source → `/src/`
+- Tests → `/tests/` (future)
+- Examples → `/examples/` (future)
+
+## Common Tasks
+
+### Adding New Documentation
+```bash
+# Create in docs directory
+vi docs/NEW_FEATURE.md
+
+# Add to navigation
+vi docs/README.md
+
+# Commit
+git add docs/
+git commit -m "docs: add NEW_FEATURE documentation"
+```
+
+### Adding New Script
+```bash
+# Create in scripts directory
+vi scripts/new_tool.py
+
+# Make executable
+chmod +x scripts/new_tool.py
+
+# Test
+uv run python scripts/new_tool.py
+
+# Commit
+git add scripts/new_tool.py
+git commit -m "feat(scripts): add new_tool utility"
+```
+
+### Adding New Feature
+1. Create feature branch: `git checkout -b feat/feature-name`
+2. Implement in `/src/mcp_gsuite/`
+3. Add docs in `/docs/`
+4. Add tests in `/tests/`
+5. Test thoroughly
+6. Create PR to main
+
+## Claude Code Specific
+
+When working in this repository:
+- Always check `docs/CLAUDE.md` for architecture guidance
+- Use TodoWrite for tracking multi-step tasks
+- Keep commits small and focused
+- Test after each significant change
+- Ask user before making breaking changes
+
+## Priority Order for Organization
+
+1. **Security first** - Never commit credentials
+2. **Organization** - Files in correct directories
+3. **Documentation** - Update docs with code changes
+4. **Testing** - Verify changes work
+5. **Commit hygiene** - Clear, conventional commits

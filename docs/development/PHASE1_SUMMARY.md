@@ -81,7 +81,7 @@ python -c "from google_auth_oauthlib.flow import InstalledAppFlow; print('✓ go
 ### Step 2: Test Authentication Flow
 ```bash
 # Run auth setup for your account
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 ```
 
 **Expected:**
@@ -162,7 +162,7 @@ If you have multiple accounts in `.accounts.json`:
 
 ```bash
 # Authenticate second account
-python auth_setup.py second-email@gmail.com
+python scripts/auth_setup.py second-email@gmail.com
 
 # Test both work in MCP Inspector
 # Tool: list_calendars

@@ -120,10 +120,10 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
 def main():
     """Main authentication flow."""
     if len(sys.argv) != 2:
-        print("Usage: python auth_setup.py <email@example.com>")
+        print("Usage: python scripts/auth_setup.py <email@example.com>")
         print("\nAuthenticate a Google account for use with mcp-gsuite-enhanced.")
         print("\nExample:")
-        print("  python auth_setup.py john@gmail.com")
+        print("  python scripts/auth_setup.py john@gmail.com")
         sys.exit(1)
 
     user_id = sys.argv[1]

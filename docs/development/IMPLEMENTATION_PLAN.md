@@ -403,7 +403,7 @@ git add auth_setup.py
 git commit -m "feat(auth): update auth_setup.py for new flow"
 
 # Test thoroughly
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 npx @modelcontextprotocol/inspector uv --directory . run mcp-gsuite-enhanced
 
 # Push and create PR
@@ -452,7 +452,7 @@ git push origin --delete feat/google-auth-migration
 
 ```bash
 # 1. Authentication
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 # ✓ OAuth flow completes
 # ✓ Credential file created
 # ✓ No errors in console

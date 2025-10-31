@@ -67,7 +67,7 @@ def check_authentication():
     
     if len(authenticated) == 0:
         print("❌ NO ACCOUNTS ARE AUTHENTICATED")
-        print("Run: python auth_setup.py <email>")
+        print("Run: python scripts/auth_setup.py <email>")
         return False
     else:
         print("✅ Authentication successful")

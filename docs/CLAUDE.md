@@ -64,10 +64,10 @@ python --version
 ### Authentication Setup
 ```bash
 # Before first use, authenticate each Google account
-python auth_setup.py your-email@gmail.com
+python scripts/auth_setup.py your-email@gmail.com
 
 # Check authentication status and get Cursor config
-python cursor_setup.py
+python scripts/cursor_setup.py
 
 # Required files:
 # .gauth.json - OAuth2 client credentials from Google Cloud Console
@@ -191,12 +191,12 @@ Uses `smithery.yaml` config with dynamic command generation based on user-provid
 **Authentication Failures**
 - Verify `.gauth.json` has correct OAuth2 client credentials
 - Ensure account is listed in `.accounts.json`
-- Run `python auth_setup.py <email>` to re-authenticate
+- Run `python scripts/auth_setup.py <email>` to re-authenticate
 - Check that port 4100 is available for OAuth callback
 
 **Tool Execution Errors**
 - All tools require `__user_id__` parameter matching an email in `.accounts.json`
-- Credentials must be valid (run `python cursor_setup.py` to check status)
+- Credentials must be valid (run `python scripts/cursor_setup.py` to check status)
 - Review server logs for detailed error traces
 
 **Google Meet Links Not Created**

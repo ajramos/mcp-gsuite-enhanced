@@ -1,7 +1,7 @@
 # Setting Up mcp-gsuite-enhanced with Claude Code
 
 **Prerequisites:** 
-- ✅ Authentication completed (`uv run python auth_setup.py your@email.com`)
+- ✅ Authentication completed (`uv run python scripts/auth_setup.py your@email.com`)
 - ✅ `.oauth2.your@email.com.json` file exists
 
 ---
