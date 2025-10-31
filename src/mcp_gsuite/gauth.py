@@ -28,7 +28,7 @@ def get_gauth_file() -> str:
 
 CLIENTSECRETS_LOCATION = get_gauth_file()
 
-REDIRECT_URI = 'http://localhost:4100/'
+REDIRECT_URI = 'http://localhost:4100/code'
 SCOPES = [
     "openid",
     "https://www.googleapis.com/auth/userinfo.email",

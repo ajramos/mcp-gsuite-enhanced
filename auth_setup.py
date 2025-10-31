@@ -33,11 +33,11 @@ class AuthCallbackHandler(BaseHTTPRequestHandler):
         """Handle OAuth2 callback request."""
         url = urlparse(self.path)
 
-        # OAuth callback should come to root path with query params
-        if '?' not in self.path:
+        # OAuth callback should come to /code with query params
+        if not url.path.startswith('/code'):
             self.send_response(404)
             self.end_headers()
-            self.wfile.write(b"Not found")
+            self.wfile.write(b"Not found - OAuth callback expects /code path")
             return
 
         query = parse_qs(url.query)
@@ -198,7 +198,7 @@ def main():
     httpd = HTTPServer(server_address, AuthCallbackHandler)
     httpd.auth_success = False
 
-    logger.info("Waiting for authentication callback on http://localhost:4100/...")
+    logger.info("Waiting for authentication callback on http://localhost:4100/code...")
     logger.info("(Press Ctrl+C to cancel)")
 
     try:
