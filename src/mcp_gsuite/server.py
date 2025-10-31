@@ -679,19 +679,10 @@ async def main():
             if user_id not in [a.email for a in accounts]:
                 raise RuntimeError(f"Account for email: {user_id} not specified in .accounts.json")
 
+            # Get credentials (automatically refreshes if expired)
             credentials = gauth.get_stored_credentials(user_id=user_id)
             if not credentials:
                 raise RuntimeError(f"No credentials found for {user_id}. Please run: python auth_setup.py {user_id}")
-            
-            if credentials.access_token_expired:
-                logger.info("Access token expired, attempting refresh...")
-                try:
-                    user_info = gauth.get_user_info(credentials=credentials)
-                    gauth.store_credentials(credentials=credentials, user_id=user_id)
-                    logger.info(f"Successfully refreshed credentials for {user_id}")
-                except Exception as e:
-                    logger.error(f"Failed to refresh credentials: {e}")
-                    raise RuntimeError(f"Failed to refresh credentials for {user_id}: {e}")
 
             # Handle different tools using registry
             from .tools_calendar import (
