@@ -8,8 +8,8 @@
 
 ✅ **Already completed:**
 - OAuth authentication successful
-- Claude Code settings configured at `~/.claude/settings.json`
-- MCP server starts without errors
+- MCP server configured via `claude mcp add` command
+- MCP server shows as connected in `claude mcp list`
 - Gmail API tested and working
 
 ⏳ **Need to do:**
@@ -134,13 +134,14 @@ I found 5 recent emails in your inbox:
 **Possible causes:**
 1. Not in a new conversation (MCP tools don't load in existing conversations)
 2. Server didn't start (check logs)
-3. Settings file not loaded correctly
+3. MCP server not configured correctly
 
 **Fix:**
-1. Completely exit Claude Code
-2. Check settings: `cat ~/.claude/settings.json`
-3. Restart Claude Code
-4. Start a FRESH conversation
+1. Check server status: `claude mcp list`
+2. If not connected, review server logs
+3. Completely exit Claude Code
+4. Restart Claude Code
+5. Start a FRESH conversation
 
 ### "Tool execution failed"
 

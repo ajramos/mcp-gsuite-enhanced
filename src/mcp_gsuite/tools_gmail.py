@@ -49,7 +49,7 @@ class QueryEmailsToolHandler(toolhandler.ToolHandler):
                         "description": "Maximum number of emails to retrieve (1-500)",
                         "minimum": 1,
                         "maximum": 500,
-                        "default": 100
+                        "default": 10
                     }
                 },
                 "required": [toolhandler.USER_ID_ARG]
@@ -64,7 +64,7 @@ class QueryEmailsToolHandler(toolhandler.ToolHandler):
 
         gmail_service = gmail.GmailService(user_id=user_id)
         query = args.get('query')
-        max_results = args.get('max_results', 100)
+        max_results = args.get('max_results', 10)
         emails = gmail_service.query_emails(query=query, max_results=max_results)
 
         return [

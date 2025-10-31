@@ -317,6 +317,84 @@ created:    PHASE1_SUMMARY.md
 
 ---
 
+## Additional Improvements (Token Limits & DRY)
+
+### 6. Fixed Token Limit Issues ✅
+**File:** `src/mcp_gsuite/tools_gmail.py`
+- Updated `query_emails` default from 100 to 10 emails
+- Prevents exceeding Claude Code's 25,000 token limit
+- Users can still request more via `max_results` parameter
+
+**Problem Solved:**
+```
+ERROR: MCP tool "query_emails" response (47507 tokens) exceeds maximum allowed tokens (25000)
+```
+
+**Solution:**
+- Conservative defaults prevent overflow
+- Query returned 100 emails by default (too much)
+- Now returns 10 emails (reasonable default)
+
+### 7. Refactored Server for DRY Principle ✅
+**File:** `src/mcp_gsuite/server.py`
+- Eliminated 500+ lines of duplicated tool schema code
+- Tools now registered directly from handler definitions
+- Reduced `handle_list_tools()` from 625 lines to 19 lines
+
+**Before:**
+```python
+# Manual schema duplication - 625 lines!
+tools = [
+    types.Tool(name="query_emails", description="...", inputSchema={...}),
+    types.Tool(name="get_email_by_id", description="...", inputSchema={...}),
+    # ... 500+ more lines
+]
+```
+
+**After:**
+```python
+# Single source of truth - 19 lines
+from .tools_calendar import TOOL_HANDLERS as CALENDAR_HANDLERS
+from .tools_gmail import TOOL_HANDLERS as GMAIL_HANDLERS
+all_handlers = {**CALENDAR_HANDLERS, **GMAIL_HANDLERS}
+tools = [handler_class().get_tool_description()
+         for handler_class in all_handlers.values()]
+```
+
+**Benefits:**
+- ✅ Schemas can't drift from implementations
+- ✅ Parameters can't be forgotten (like `max_results`)
+- ✅ Single place to update tool definitions
+- ✅ Easier to maintain and test
+
+### 8. Added Best Practices Documentation ✅
+**File:** `docs/development/MCP_TOOL_DESIGN_BEST_PRACTICES.md`
+- Token limit management guidelines
+- DRY principle for tool registration
+- Implementation checklist for new tools
+- Conservative defaults recommendations
+
+---
+
+## Updated Git Commits
+
+```
+<to be added> fix: reduce query_emails default to 10, refactor server for DRY
+d363a57 chore: bump version to 2.1.0 for google-auth migration
+fc6a6c5 docs: add migration guide for google-auth upgrade
+4b1819a fix(server): update credential handling for google-auth
+168a977 feat(auth): update auth_setup.py for google-auth flow
+cf83a44 feat(auth): rewrite gauth.py with modern google-auth
+cb9eb91 deps: replace oauth2client with google-auth libraries
+```
+
+**Total changes:**
+```
+9 files changed, 1100+ insertions(+), 750+ deletions(-)
+```
+
+---
+
 **Phase 1 Status: READY FOR TESTING** ✅
 
 Next: Manual testing → PR creation → Merge to main → Phase 2

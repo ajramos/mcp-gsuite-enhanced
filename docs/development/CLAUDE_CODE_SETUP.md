@@ -1,6 +1,6 @@
 # Setting Up mcp-gsuite-enhanced with Claude Code
 
-**Prerequisites:** 
+**Prerequisites:**
 - ✅ Authentication completed (`uv run python scripts/auth_setup.py your@email.com`)
 - ✅ `.oauth2.your@email.com.json` file exists
 
@@ -8,62 +8,54 @@
 
 ## Configuration Steps
 
-### Step 1: Locate Your Claude Code Settings
+### Step 1: Get the Repository Path
 
-Claude Code settings are in your home directory:
-
-**macOS/Linux:**
-```bash
-~/.claude/settings.json
-```
-
-**Windows:**
-```
-%USERPROFILE%\.claude\settings.json
-```
-
-### Step 2: Add MCP Server Configuration
-
-Edit `~/.claude/settings.json` and add the MCP server configuration:
-
-```json
-{
-  "mcpServers": {
-    "mcp-gsuite-enhanced": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "/home/rxhackk/Repositories/mcp-gsuite-enhanced",
-        "run",
-        "mcp-gsuite-enhanced"
-      ],
-      "env": {}
-    }
-  }
-}
-```
-
-**Important:** Replace `/home/rxhackk/Repositories/mcp-gsuite-enhanced` with the actual absolute path to this repository.
-
-### Step 3: Get Absolute Path
+First, get the absolute path to this repository:
 
 ```bash
 # Run this in the repository directory to get the absolute path
 pwd
 ```
 
-Copy the output and use it in the configuration above.
+Copy the output - you'll need it in the next step.
 
-### Step 4: Restart Claude Code
+### Step 2: Add MCP Server Using CLI
 
-After saving the settings file:
-1. Exit Claude Code completely
-2. Restart Claude Code
-3. The MCP server should automatically start
+Use the `claude mcp add` command to configure the server:
 
-### Step 5: Verify It's Working
+```bash
+# Replace /path/to/mcp-gsuite-enhanced with your actual path from Step 1
+claude mcp add --scope user --transport stdio mcp-gsuite-enhanced uv -- --directory /path/to/mcp-gsuite-enhanced run mcp-gsuite-enhanced
+```
 
-In a new Claude Code conversation, try asking:
+**Example:**
+```bash
+claude mcp add --scope user --transport stdio mcp-gsuite-enhanced uv -- --directory /home/rxhackk/Repositories/mcp-gsuite-enhanced run mcp-gsuite-enhanced
+```
+
+This command will:
+- ✅ Add the MCP server to your user configuration (`~/.claude.json`)
+- ✅ Set up the correct command and arguments
+- ✅ Make the server available to all Claude Code sessions
+
+### Step 3: Verify Installation
+
+Check that the MCP server is configured and connected:
+
+```bash
+claude mcp list
+```
+
+You should see:
+```
+Checking MCP server health...
+
+mcp-gsuite-enhanced: uv --directory /path/to/mcp-gsuite-enhanced run mcp-gsuite-enhanced - ✓ Connected
+```
+
+### Step 4: Test It's Working
+
+Open Claude Code and try asking:
 
 ```
 List my Google calendars
@@ -79,32 +71,48 @@ Claude should use the MCP tools to access your Google account!
 
 ---
 
-## Full Configuration Example
+## Managing Your MCP Server
 
-```json
-{
-  "mcpServers": {
-    "mcp-gsuite-enhanced": {
-      "command": "uv",
-      "args": [
-        "--directory",
-        "/home/rxhackk/Repositories/mcp-gsuite-enhanced",
-        "run",
-        "mcp-gsuite-enhanced"
-      ],
-      "env": {
-        "PYTHONPATH": "/home/rxhackk/Repositories/mcp-gsuite-enhanced/src"
-      }
-    }
-  }
-}
+### View Configured Servers
+
+```bash
+claude mcp list
 ```
+
+This shows all configured MCP servers and their health status.
+
+### Remove the Server
+
+If you need to remove the MCP server:
+
+```bash
+claude mcp remove mcp-gsuite-enhanced
+```
+
+### Update Configuration
+
+To update the server configuration (e.g., change the path):
+1. Remove the existing server: `claude mcp remove mcp-gsuite-enhanced`
+2. Add it again with the new configuration using `claude mcp add`
 
 ---
 
 ## Troubleshooting
 
-### Server Not Starting
+### Server Not Showing as Connected
+
+Check the server status:
+```bash
+claude mcp list
+```
+
+If it shows as not connected:
+
+**Common issues:**
+1. **Wrong path** - Make sure the `--directory` path is absolute and correct
+2. **Missing credentials** - Ensure `.oauth2.*.json` file exists
+3. **Missing .accounts.json** - Must be in the repository root
+4. **uv not in PATH** - Ensure `uv` is installed and accessible
 
 **Check logs:**
 ```bash
@@ -115,16 +123,11 @@ tail -f ~/.claude/logs/mcp-server-mcp-gsuite-enhanced.log
 Get-Content "$env:USERPROFILE\.claude\logs\mcp-server-mcp-gsuite-enhanced.log" -Wait
 ```
 
-**Common issues:**
-1. **Wrong path** - Make sure the `--directory` path is absolute and correct
-2. **Missing credentials** - Ensure `.oauth2.*.json` file exists
-3. **Missing .accounts.json** - Must be in the repository root
+### Tools Not Appearing in Claude Code
 
-### Tools Not Appearing
-
-1. Restart Claude Code completely
+1. Verify the server is connected: `claude mcp list`
 2. Check the MCP server logs for errors
-3. Verify the server name matches: `mcp-gsuite-enhanced`
+3. Restart Claude Code if needed
 
 ### Permission Errors
 
@@ -186,10 +189,23 @@ Claude will automatically use `__user_id__: "work@company.com"` when calling the
 
 ## Next Steps
 
-1. ✅ Configure Claude Code settings
-2. ✅ Restart Claude Code
-3. ✅ Test with simple prompts
+1. ✅ Add MCP server using `claude mcp add`
+2. ✅ Verify it's connected with `claude mcp list`
+3. ✅ Test with simple prompts in Claude Code
 4. ✅ Enjoy Google Workspace integration!
+
+---
+
+## Configuration File Locations
+
+**MCP Server Configuration:**
+- Stored in `~/.claude.json` (user scope)
+- Managed via `claude mcp add/remove` commands
+- **Do not** manually edit `~/.claude/settings.json` for MCP servers (deprecated)
+
+**Project Settings:**
+- `.claude/settings.local.json` - Project-specific permissions and settings
+- Does not support `mcpServers` field - use global configuration instead
 
 ---
 
