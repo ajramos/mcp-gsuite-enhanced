@@ -19,6 +19,7 @@ MCP server to interact with Google products with **complete Gmail API coverage**
 - [Configuration Examples](#configuration-examples)
 - [Google Meet Integration](#enhanced-google-meet-integration)
 - [Development](#development)
+- [Documentation](#documentation)
 - [Security](#security)
 - [Credits](#credits)
 - [License](#license)
@@ -443,6 +444,19 @@ tail -n 20 -f ~/.config/Claude/logs/mcp-server-mcp-gsuite-enhanced.log
 # Windows
 Get-Content "$env:APPDATA\Claude\logs\mcp-server-mcp-gsuite-enhanced.log" -Wait -Tail 20
 ```
+
+## Documentation
+
+All documentation is organized in the [`docs/`](docs/) directory:
+
+### For Users
+- **[Migration Guide](docs/MIGRATION_GUIDE.md)** - Upgrading to v2.1.0 (google-auth migration)
+
+### For Developers
+- **[CLAUDE.md](docs/CLAUDE.md)** - Architecture guide for AI assistants
+- **[Development Docs](docs/development/)** - Implementation plans, code reviews, and testing guides
+
+See the [Documentation README](docs/README.md) for the complete index.
 
 ## Security
 
