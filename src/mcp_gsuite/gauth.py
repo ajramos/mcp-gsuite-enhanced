@@ -1,20 +1,20 @@
+"""Google OAuth2 authentication using modern google-auth library."""
 import logging
-from oauth2client.client import (
-    flow_from_clientsecrets,
-    FlowExchangeError,
-    OAuth2Credentials,
-    Credentials,
-)
-from googleapiclient.discovery import build
-import httplib2
-from google.auth.transport.requests import Request
 import os
-import pydantic
 import json
 import argparse
+from typing import Optional, List
+from pathlib import Path
+
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
+import pydantic
 
 
 def get_gauth_file() -> str:
+    """Get path to OAuth2 client secrets file from command line args."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--gauth-file",
@@ -28,7 +28,7 @@ def get_gauth_file() -> str:
 
 CLIENTSECRETS_LOCATION = get_gauth_file()
 
-REDIRECT_URI = 'http://localhost:4100/code'
+REDIRECT_URI = 'http://localhost:4100/'
 SCOPES = [
     "openid",
     "https://www.googleapis.com/auth/userinfo.email",
@@ -38,7 +38,7 @@ SCOPES = [
 
 
 class AccountInfo(pydantic.BaseModel):
-
+    """Information about a configured Google account."""
     email: str
     account_type: str
     extra_info: str
@@ -47,10 +47,11 @@ class AccountInfo(pydantic.BaseModel):
         super().__init__(email=email, account_type=account_type, extra_info=extra_info)
 
     def to_description(self):
-        return f"""Account for email: {self.email} of type: {self.account_type}. Extra info for: {self.extra_info}"""
+        return f"Account for email: {self.email} of type: {self.account_type}. Extra info for: {self.extra_info}"
 
 
 def get_accounts_file() -> str:
+    """Get path to accounts configuration file from command line args."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--accounts-file",
@@ -62,39 +63,17 @@ def get_accounts_file() -> str:
     return args.accounts_file
 
 
-def get_account_info() -> list[AccountInfo]:
+def get_account_info() -> List[AccountInfo]:
+    """Load account information from accounts configuration file."""
     accounts_file = get_accounts_file()
     with open(accounts_file) as f:
         data = json.load(f)
         accounts = data.get("accounts", [])
         return [AccountInfo.model_validate(acc) for acc in accounts]
 
-class GetCredentialsException(Exception):
-  """Error raised when an error occurred while retrieving credentials.
-
-  Attributes:
-    authorization_url: Authorization URL to redirect the user to in order to
-                       request offline access.
-  """
-
-  def __init__(self, authorization_url):
-    """Construct a GetCredentialsException."""
-    self.authorization_url = authorization_url
-
-
-class CodeExchangeException(GetCredentialsException):
-  """Error raised when a code exchange has failed."""
-
-
-class NoRefreshTokenException(GetCredentialsException):
-  """Error raised when no refresh token has been found."""
-
-
-class NoUserIdException(Exception):
-  """Error raised when no user ID could be retrieved."""
-
 
 def get_credentials_dir() -> str:
+    """Get directory path for storing OAuth2 credentials."""
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--credentials-dir",
@@ -107,153 +86,190 @@ def get_credentials_dir() -> str:
 
 
 def _get_credential_filename(user_id: str) -> str:
+    """Get filename for storing user's OAuth2 credentials."""
     creds_dir = get_credentials_dir()
     return os.path.join(creds_dir, f".oauth2.{user_id}.json")
 
 
-def get_stored_credentials(user_id: str) -> OAuth2Credentials | None:
-    """Retrieved stored credentials for the provided user ID.
+def get_stored_credentials(user_id: str) -> Optional[Credentials]:
+    """Retrieve stored credentials for the provided user ID.
 
     Args:
-    user_id: User's ID.
+        user_id: User's email address.
+
     Returns:
-    Stored oauth2client.client.OAuth2Credentials if found, None otherwise.
+        google.oauth2.credentials.Credentials if found and valid, None otherwise.
     """
     try:
-
         cred_file_path = _get_credential_filename(user_id=user_id)
         if not os.path.exists(cred_file_path):
-            logging.warning(f"No stored Oauth2 credentials yet at path: {cred_file_path}")
+            logging.warning(f"No stored OAuth2 credentials yet at path: {cred_file_path}")
             return None
 
-        with open(cred_file_path, 'r') as f:
-            data = f.read()
-            return Credentials.new_from_json(data)
+        # Load credentials from file
+        creds = Credentials.from_authorized_user_file(cred_file_path, SCOPES)
+
+        # Refresh if expired
+        if creds and creds.expired and creds.refresh_token:
+            try:
+                creds.refresh(Request())
+                # Save refreshed credentials
+                store_credentials(creds, user_id)
+                logging.info(f"Refreshed expired credentials for {user_id}")
+            except Exception as e:
+                logging.error(f"Failed to refresh credentials for {user_id}: {e}")
+                return None
+
+        return creds
+
     except Exception as e:
-        logging.error(e)
+        logging.error(f"Error loading credentials for {user_id}: {e}")
         return None
 
-    raise None
 
+def store_credentials(credentials: Credentials, user_id: str):
+    """Store OAuth 2.0 credentials to file.
 
-def store_credentials(credentials: OAuth2Credentials, user_id: str):
-    """Store OAuth 2.0 credentials in the specified directory."""
+    Args:
+        credentials: google.oauth2.credentials.Credentials instance
+        user_id: User's email address
+    """
     cred_file_path = _get_credential_filename(user_id=user_id)
-    os.makedirs(os.path.dirname(cred_file_path), exist_ok=True)
-    
-    data = credentials.to_json()
+    os.makedirs(os.path.dirname(cred_file_path) if os.path.dirname(cred_file_path) else '.', exist_ok=True)
+
+    # Save credentials to file
     with open(cred_file_path, "w") as f:
-        f.write(data)
+        f.write(credentials.to_json())
+
+    logging.info(f"Stored credentials for {user_id} at {cred_file_path}")
 
 
-def exchange_code(authorization_code):
-    """Exchange an authorization code for OAuth 2.0 credentials.
+def get_authorization_url(email_address: str, state: Optional[str] = None) -> str:
+    """Get the authorization URL for OAuth2 flow.
 
     Args:
-    authorization_code: Authorization code to exchange for OAuth 2.0
-                        credentials.
+        email_address: User's email address (for login hint)
+        state: Optional state parameter for CSRF protection
+
     Returns:
-    oauth2client.client.OAuth2Credentials instance.
-    Raises:
-    CodeExchangeException: an error occurred.
+        Authorization URL to redirect the user to
     """
-    flow = flow_from_clientsecrets(CLIENTSECRETS_LOCATION, ' '.join(SCOPES))
-    flow.redirect_uri = REDIRECT_URI
+    # Read client secrets
+    flow = InstalledAppFlow.from_client_secrets_file(
+        CLIENTSECRETS_LOCATION,
+        scopes=SCOPES,
+        redirect_uri=REDIRECT_URI
+    )
+
+    # Generate authorization URL with login hint
+    authorization_url, _ = flow.authorization_url(
+        access_type='offline',
+        include_granted_scopes='true',
+        login_hint=email_address,
+        prompt='consent',  # Force consent to ensure refresh token
+        state=state
+    )
+
+    return authorization_url
+
+
+def exchange_code_for_credentials(authorization_code: str, state: Optional[str] = None) -> Credentials:
+    """Exchange authorization code for credentials.
+
+    Args:
+        authorization_code: Authorization code from OAuth callback
+        state: Optional state parameter for verification
+
+    Returns:
+        google.oauth2.credentials.Credentials instance
+
+    Raises:
+        Exception: If code exchange fails
+    """
     try:
-        credentials = flow.step2_exchange(authorization_code)
+        flow = InstalledAppFlow.from_client_secrets_file(
+            CLIENTSECRETS_LOCATION,
+            scopes=SCOPES,
+            redirect_uri=REDIRECT_URI,
+            state=state
+        )
+
+        # Exchange code for credentials
+        flow.fetch_token(code=authorization_code)
+        credentials = flow.credentials
+
+        if not credentials:
+            raise Exception("Failed to obtain credentials from authorization code")
+
         return credentials
-    except FlowExchangeError as error:
-        logging.error('An error occurred: %s', error)
-        raise CodeExchangeException(None)
 
-
-def get_user_info(credentials):
-    """Send a request to the UserInfo API to retrieve the user's information.
-
-    Args:
-    credentials: oauth2client.client.OAuth2Credentials instance to authorize the
-                    request.
-    Returns:
-    User information as a dict.
-    """
-    user_info_service = build(
-        serviceName='oauth2', version='v2',
-        http=credentials.authorize(httplib2.Http()))
-    user_info = None
-    try:
-        user_info = user_info_service.userinfo().get().execute()
     except Exception as e:
-        logging.error(f'An error occurred: {e}')
-    if user_info and user_info.get('id'):
-        return user_info
-    else:
-        raise NoUserIdException()
+        logging.error(f"Error exchanging authorization code: {e}")
+        raise
 
 
-def get_authorization_url(email_address, state):
-    """Retrieve the authorization URL.
+def get_user_info(credentials: Credentials) -> dict:
+    """Get user information from Google OAuth2 API.
 
     Args:
-    email_address: User's e-mail address.
-    state: State for the authorization URL.
+        credentials: google.oauth2.credentials.Credentials instance
+
     Returns:
-    Authorization URL to redirect the user to.
-    """
-    flow = flow_from_clientsecrets(CLIENTSECRETS_LOCATION, ' '.join(SCOPES), redirect_uri=REDIRECT_URI)
-    flow.params['access_type'] = 'offline'
-    flow.params['approval_prompt'] = 'force'
-    flow.params['user_id'] = email_address
-    flow.params['state'] = state
-    return flow.step1_get_authorize_url(state=state)
+        Dictionary containing user info including email
 
-
-def get_credentials(authorization_code, state):
-    """Retrieve credentials using the provided authorization code.
-
-    This function exchanges the authorization code for an access token and queries
-    the UserInfo API to retrieve the user's e-mail address.
-    If a refresh token has been retrieved along with an access token, it is stored
-    in the application database using the user's e-mail address as key.
-    If no refresh token has been retrieved, the function checks in the application
-    database for one and returns it if found or raises a NoRefreshTokenException
-    with the authorization URL to redirect the user to.
-
-    Args:
-    authorization_code: Authorization code to use to retrieve an access token.
-    state: State to set to the authorization URL in case of error.
-    Returns:
-    oauth2client.client.OAuth2Credentials instance containing an access and
-    refresh token.
     Raises:
-    CodeExchangeError: Could not exchange the authorization code.
-    NoRefreshTokenException: No refresh token could be retrieved from the
-                                available sources.
+        Exception: If user info cannot be retrieved
     """
-    email_address = ''
     try:
-        credentials = exchange_code(authorization_code)
-        user_info = get_user_info(credentials)
-        import json
-        logging.error(f"user_info: {json.dumps(user_info)}")
-        email_address = user_info.get('email')
-        
-        if credentials.refresh_token is not None:
-            store_credentials(credentials, user_id=email_address)
-            return credentials
-        else:
-            credentials = get_stored_credentials(user_id=email_address)
-            if credentials and credentials.refresh_token is not None:
-                return credentials
-    except CodeExchangeException as error:
-        logging.error('An error occurred during code exchange.')
-        # Drive apps should try to retrieve the user and credentials for the current
-        # session.
-        # If none is available, redirect the user to the authorization URL.
-        error.authorization_url = get_authorization_url(email_address, state)
-        raise error
-    except NoUserIdException:
-        logging.error('No user ID could be retrieved.')
-        # No refresh token has been retrieved.
-    authorization_url = get_authorization_url(email_address, state)
-    raise NoRefreshTokenException(authorization_url)
+        service = build('oauth2', 'v2', credentials=credentials)
+        user_info = service.userinfo().get().execute()
 
+        if not user_info or 'email' not in user_info:
+            raise Exception("Could not retrieve user email from user info")
+
+        return user_info
+
+    except Exception as e:
+        logging.error(f"Error getting user info: {e}")
+        raise
+
+
+def get_credentials(authorization_code: str, state: Optional[str] = None) -> Credentials:
+    """Get credentials from authorization code and store them.
+
+    This function exchanges the authorization code for credentials,
+    retrieves the user's email, and stores the credentials.
+
+    Args:
+        authorization_code: Authorization code from OAuth callback
+        state: Optional state parameter for verification
+
+    Returns:
+        google.oauth2.credentials.Credentials instance
+
+    Raises:
+        Exception: If credential exchange or storage fails
+    """
+    # Exchange code for credentials
+    credentials = exchange_code_for_credentials(authorization_code, state)
+
+    # Get user email
+    user_info = get_user_info(credentials)
+    email_address = user_info.get('email')
+
+    if not email_address:
+        raise Exception("Could not determine user email address")
+
+    # Verify this account is configured
+    accounts = get_account_info()
+    if email_address not in [a.email for a in accounts]:
+        raise Exception(
+            f"Account {email_address} is not configured in .accounts.json. "
+            f"Available accounts: {', '.join([a.email for a in accounts])}"
+        )
+
+    # Store credentials
+    store_credentials(credentials, user_id=email_address)
+
+    logging.info(f"Successfully authenticated {email_address}")
+    return credentials
