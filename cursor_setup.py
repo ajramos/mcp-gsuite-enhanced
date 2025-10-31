@@ -6,6 +6,9 @@ import json
 import os
 import sys
 
+# Add src directory to Python path for imports
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+
 def create_cursor_mcp_config():
     """Creates Cursor-specific configuration"""
     
@@ -48,7 +51,7 @@ def create_cursor_mcp_config():
 
 def check_authentication():
     """Verifies that authentication is configured"""
-    from src.mcp_gsuite import gauth
+    from mcp_gsuite import gauth
     
     accounts = gauth.get_account_info()
     authenticated = []
